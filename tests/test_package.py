@@ -1,5 +1,5 @@
-import ev_fleet_charging
+import ev_charging_sim
 
 
 def test_package_imports():
-    assert ev_fleet_charging.__doc__
+    assert ev_charging_sim.__doc__

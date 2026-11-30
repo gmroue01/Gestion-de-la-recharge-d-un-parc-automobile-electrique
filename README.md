@@ -10,23 +10,38 @@ this project is to **schedule the charges** so that every vehicle gets the
 charge it needs, without going over the number of stations and without
 disturbing the employees' agendas.
 
-The project is a simulation environment in two parts:
+The project is a simulation environment in two independent parts:
 
-1. **Instance generation**: random but realistic employee agendas.
-2. **Optimization**: a MILP model, solved with Gurobi, that finds the best
-   charging schedule for each employee's vehicle.
+1. **Instance generation**: random but realistic employee agendas, exported
+   as portable JSON instances.
+2. **Optimization models**: models that read an instance and return a
+   charging schedule. The first one is a MILP model solved with Gurobi.
+
+The two parts only share the instance format. A model never depends on the
+generator, so instances can be generated on one machine and solved on another
+(for example on Google Colab), and new models can be added without changing
+the environment.
 
 ## Project structure
 
 ```
 .
 ├── src/
-│   └── ev_fleet_charging/   # Python package (all source code goes here)
+│   └── ev_charging_sim/   # Python package (all source code goes here)
 │       └── __init__.py
-├── tests/                   # pytest tests
-├── pyproject.toml           # metadata, dependencies, build config (hatchling)
+├── tests/                 # pytest tests
+├── pyproject.toml         # metadata, dependencies, build config (hatchling)
 ├── README.md
 └── LICENSE
+```
+
+Planned package layout:
+
+```
+ev_charging_sim/
+├── schema/        # shared instance and schedule format (JSON)
+├── simulation/    # instance generation, depends only on schema
+└── models/        # solvers (MILP, ...), depend only on schema
 ```
 
 Generated outputs (`agendas/`, `results/`) are ignored by git.
@@ -126,12 +141,28 @@ venv\Scripts\activate
 # Linux / macOS
 source venv/bin/activate
 
-pip install -e ".[dev]"
 ```
 
-This installs the package in editable mode (code changes apply without
-reinstalling), its dependencies (`gurobipy`, `numpy`, `pandas`, `matplotlib`)
-and the development tools (`pytest`).
+Then install the package in editable mode (code changes apply without
+reinstalling), with the extras you need:
+
+| Use                          | Command                         | Installs                                 |
+|------------------------------|---------------------------------|------------------------------------------|
+| Generate instances only      | `pip install -e .`              | `numpy`, `pandas`, `matplotlib`          |
+| Run the MILP model           | `pip install -e ".[milp]"`      | the above + `gurobipy`                   |
+| Develop                      | `pip install -e ".[milp,dev]"`  | the above + `pytest`                     |
+
+### On Google Colab
+
+Install straight from GitHub, without cloning the repository:
+
+```python
+!pip install "ev-charging-sim[milp] @ git+https://github.com/gmroue01/Gestion-de-la-recharge-d-un-parc-automobile-electrique"
+```
+
+Then upload the instance files you generated locally and solve them there.
+
+### Tests
 
 Run the tests:
 
@@ -141,7 +172,7 @@ pytest
 
 ### Gurobi license
 
-`pip` installs `gurobipy` with a restricted license that only solves small
+The `milp` extra installs `gurobipy` with a restricted license that only solves small
 models. For bigger instances you need a full license. Academic licenses are
 free: see [gurobi.com/academia](https://www.gurobi.com/academia/).
 
