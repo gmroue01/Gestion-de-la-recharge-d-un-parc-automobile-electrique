@@ -1,2 +1,31 @@
+# Virtual environments
 venv/
+.venv/
+
+# Python cache / compiled files
+__pycache__/
+*.py[cod]
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Test / tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated simulation outputs
 agendas/
+results/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Gurobi
+gurobi.log
+*.lic
