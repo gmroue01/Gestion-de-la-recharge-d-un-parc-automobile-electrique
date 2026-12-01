@@ -28,20 +28,34 @@ the environment.
 .
 ├── src/
 │   └── ev_charging_sim/   # Python package (all source code goes here)
-│       └── __init__.py
+│       ├── __init__.py
+│       ├── cli.py            # `ev-charging-sim` command
+│       ├── versions.py       # software versions stored in instances and results
+│       ├── schema/
+│       │   ├── instance.py   # instance format (JSON): environment -> model
+│       │   └── result.py     # RunConfig (solver seed, limits) and Result: model -> environment
+│       ├── models/
+│       │   └── base.py       # Model interface (solve / run) and instance -> arrays translation
+│       ├── simulation/
+│       │   ├── config.py     # environment parameters, validated with Pydantic
+│       │   └── generator.py  # draws instances from a config (rho, kappa, D, delta)
+│       └── visualization/
+│           └── instance.py   # agenda Gantt chart and summary of the draws
+├── configs/               # YAML environment configurations
+│   └── default.yaml
 ├── tests/                 # pytest tests
 ├── pyproject.toml         # metadata, dependencies, build config (hatchling)
 ├── README.md
 └── LICENSE
 ```
 
-Planned package layout:
+Dependencies between subpackages:
 
 ```
-ev_charging_sim/
-├── schema/        # shared instance and schedule format (JSON)
-├── simulation/    # instance generation, depends only on schema
-└── models/        # solvers (MILP, ...), depend only on schema
+schema/          shared formats, depends on nothing
+simulation/      instance generation, depends only on schema
+models/          solvers (MILP, ...), depend only on schema
+visualization/   figures, depends only on schema
 ```
 
 Generated outputs (`agendas/`, `results/`) are ignored by git.
@@ -151,6 +165,20 @@ reinstalling), with the extras you need:
 | Generate instances only      | `pip install -e .`              | `numpy`, `pandas`, `matplotlib`          |
 | Run the MILP model           | `pip install -e ".[milp]"`      | the above + `gurobipy`                   |
 | Develop                      | `pip install -e ".[milp,dev]"`  | the above + `pytest`                     |
+
+### Command line
+
+```bash
+# Draw 10 instances from a configuration, with their figures
+ev-charging-sim generate configs/default.yaml -n 10 --out agendas --plot
+
+# Draw the figures of existing instances (png, pdf or svg)
+ev-charging-sim plot agendas/instance_0.json --format pdf
+```
+
+Instance `i` only depends on the configuration seed and on `i`, so
+`--start 5 -n 1` gives the same instance as the 6th one of `-n 10`.
+`python -m ev_charging_sim ...` works too. See `ev-charging-sim generate --help`.
 
 ### On Google Colab
 

@@ -17,9 +17,14 @@ dependencies = [
     "numpy>=2.0",
     "pandas>=2.2",
     "matplotlib>=3.9",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
 ]
 optional-dependencies = { milp = ["gurobipy>=12.0"], dev = ["pytest>=8.0"] }
 urls = { Repository = "https://github.com/gmroue01/Gestion-de-la-recharge-d-un-parc-automobile-electrique" }
+
+[project.scripts]
+ev-charging-sim = "ev_charging_sim.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
