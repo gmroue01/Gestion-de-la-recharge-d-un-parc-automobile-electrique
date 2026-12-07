@@ -1,35 +1,29 @@
-# Default environment configuration.
-# Times must be quoted: YAML reads an unquoted 17:00 as the number 1020.
+# Default environment parameters.
 
-seed: 0
+employees:
+  count: 5                     # |E| >= 1, no upper bound
 
-employees:            # |E| in {min, ..., max}; |V| = |E|
-  min: 3
-  max: 10
+vehicles:
+  count: 5                     # |V| >= 1, no upper bound
+  powers: [3.7, 7.4, 11, 22]   # values of P_v (kW), subset of P_AC = {3.7, 7.4, 11, 22}
 
-stations:             # |B| in {min, ..., max}
-  min: 1
-  max: 3
+stations:
+  count: 2                     # 1 <= |B| <= |V|
+  powers: [3.7, 7.4, 11, 22]   # values of P_b (kW), subset of P_AC = {3.7, 7.4, 11, 22}
 
+# Times must be quoted: YAML reads an unquoted 08:00 as the number 480.
 day:
-  start: "08:00"      # h_start
-  end: "17:00"        # h_end
-  slot_minutes: 15    # Delta, must divide h_end - h_start  ->  |T| = 36
-  lunch:              # T_L: no meeting allowed; must lie in the day, on slot boundaries
+  start: "08:00"               # h_start
+  end: "17:00"                 # h_end
+  slot_minutes: 15             # Delta (= swap time s), divides h_end - h_start -> |T| = 36
+  lunch:                       # fixed, same for everyone, unavailable
     start: "12:00"
-    end: "13:00"      # -> slots 16 to 19 (0-based)
+    end: "13:00"               # on slot boundaries -> slots t = 17 to 20
 
-# Subsets of P = P_AC ∪ P_DC = {3.7, 7.4, 11, 22} ∪ {50, 150, 350} (kW)
-station_powers: [7.4, 11, 22]   # values of P_b
-vehicle_powers: [7.4, 11, 22]   # values of P_v
+meetings:
+  rate: 0.3                    # rho in [0, 1] (TODO source: realistic values)
+  concentration: 20            # kappa > 0 (TODO source)
+  durations: [15, 30, 45, 60, 75, 90, 105, 120]   # D_meeting (min), multiples of Delta
 
-max_charge_demand: 60  # Q_max (kWh), Q_v in ]0, Q_max], mean demand Q_bar = Q_max / 2
-
-# Agendas: rho_e ~ Beta(kappa*rho, kappa*(1-rho)), then meetings of durations in D
-# are placed in T_dispo = T \ T_L until |A_e| / |T_dispo| ~ rho_e.
-meeting_rate: 0.3                  # rho in [0, 1]
-meeting_rate_concentration: 10     # kappa > 0 (large = every employee close to rho)
-meeting_durations: [15, 30, 45, 60]  # D (min), multiples of Delta
-
-# Demands: Q_v ~ U[(1 - delta) Q_bar, (1 + delta) Q_bar], capped by what v can absorb.
-demand_diversity: 0.5  # delta in [0, 1]
+demands:
+  diversity: 0.5               # delta in [0, 1]
