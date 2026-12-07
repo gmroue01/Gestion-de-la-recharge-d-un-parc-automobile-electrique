@@ -4,12 +4,10 @@ employees:
   count: 5                     # |E| >= 1, no upper bound
 
 vehicles:
-  count: 5                     # |V| >= 1, no upper bound
-  powers: [3.7, 7.4, 11, 22]   # values of P_v (kW), subset of P_AC = {3.7, 7.4, 11, 22}
+  count: 5                     # |V| = |E|: one vehicle per employee (R is a bijection)
 
 stations:
-  count: 2                     # 1 <= |B| <= |V|
-  powers: [3.7, 7.4, 11, 22]   # values of P_b (kW), subset of P_AC = {3.7, 7.4, 11, 22}
+  count: 2                     # 1 <= |B| <= |V|, all identical
 
 # Times must be quoted: YAML reads an unquoted 08:00 as the number 480.
 day:
@@ -25,5 +23,7 @@ meetings:
   concentration: 20            # kappa > 0 (TODO source)
   durations: [15, 30, 45, 60, 75, 90, 105, 120]   # D_meeting (min), multiples of Delta
 
-demands:
+charging:                      # C_v in {C_min, ..., C_max}, in slots of Delta minutes
+  min_slots: 4                 # C_min >= 1 (TODO: fix the value, see D8)
+  max_slots: 16                # C_max <= |T| (TODO: fix the value, see D8)
   diversity: 0.5               # delta in [0, 1]

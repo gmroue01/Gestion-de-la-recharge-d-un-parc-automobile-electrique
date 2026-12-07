@@ -16,20 +16,6 @@ from pydantic import (
     model_validator,
 )
 
-# P_AC: normalized AC charging powers (kW), shared by on-board chargers and
-# charging stations:
-#   3.7 kW (1 x 16 A), 7.4 kW (1 x 32 A or 2 x 16 A),
-#   11 kW (3 x 16 A), 22 kW (3 x 32 A).
-# Sources:
-# - On-board chargers: Hilden, Simolin, Attar & Pakonen (2026), "Data-driven
-#   emission analysis of on-board chargers and large AC charging sites of
-#   electric vehicles", IJEPES 174, 111457, doi:10.1016/j.ijepes.2025.111457.
-# - Stations: Lanz, Noll, Schmidt & Steffen (2022), "Comparing the levelized
-#   cost of electric vehicle charging options in Europe", Nature
-#   Communications 13, 5277, p. 2, doi:10.1038/s41467-022-32835-7.
-AC_POWERS_KW: tuple[float, ...] = (3.7, 7.4, 11.0, 22.0)
-
-
 class SlotType(IntEnum):
     """Nature o of a slot, o in O = {0, 1}.
 
@@ -39,16 +25,6 @@ class SlotType(IntEnum):
 
     UNAVAILABLE = 0
     AVAILABLE = 1
-
-
-def check_ac_powers(powers: tuple[float, ...]) -> tuple[float, ...]:
-    """Check that powers is a subset of P_AC, without duplicates, and sort it."""
-    unknown = [p for p in powers if p not in AC_POWERS_KW]
-    if unknown:
-        raise ValueError(f"{unknown} not in P_AC = {AC_POWERS_KW} kW")
-    if len(set(powers)) != len(powers):
-        raise ValueError("powers must not contain duplicates")
-    return tuple(sorted(powers))
 
 
 def _check_hhmm(value: object) -> object:
@@ -97,29 +73,13 @@ class VehiclesConfig(StrictModel):
     # No upper bound: the practical limit is the solver's.
     count: int = Field(ge=1)
 
-    # Values that P: V -> P_AC may take (kW): a non-empty subset of P_AC.
-    powers: tuple[float, ...] = Field(min_length=1)
-
-    @field_validator("powers")
-    @classmethod
-    def check_powers(cls, powers: tuple[float, ...]) -> tuple[float, ...]:
-        return check_ac_powers(powers)
-
 
 class StationsConfig(StrictModel):
-    """Set B = {1, ..., |B|} of the AC charging stations of the car park."""
+    """Set B = {1, ..., |B|} of the charging stations, all identical."""
 
     # 1 <= |B|: a car park without station allows no charging.
     # |B| <= |V| is checked in EnvironmentConfig, which knows |V|.
     count: int = Field(ge=1)
-
-    # Values that P^B: B -> P_AC may take (kW): a non-empty subset of P_AC.
-    powers: tuple[float, ...] = Field(min_length=1)
-
-    @field_validator("powers")
-    @classmethod
-    def check_powers(cls, powers: tuple[float, ...]) -> tuple[float, ...]:
-        return check_ac_powers(powers)
 
 
 class LunchConfig(StrictModel):
@@ -215,13 +175,31 @@ class MeetingsConfig(StrictModel):
         return tuple(sorted(durations))
 
 
-class DemandsConfig(StrictModel):
-    """Hyperparameters of the law that generates the charge demands."""
+class ChargingConfig(StrictModel):
+    """Charging durations C_v in C = {C_min, ..., C_max} (number of slots).
 
-    # delta: relative spread of the demands around the mean demand Q_bar,
-    # Q_v ~ U[(1 - delta) Q_bar, (1 + delta) Q_bar].
-    # delta = 0: every vehicle asks Q_bar; delta = 1: demands from 0 to 2 Q_bar.
+    C_v is how long vehicle v must be plugged in (C_v * Delta minutes). It
+    replaces the energy demand and the vehicle and station powers.
+    """
+
+    # C_min >= 1: a vehicle without charging need is a trivial case.
+    min_slots: int = Field(ge=1)
+    # C_max <= |T| (checked in EnvironmentConfig, which knows |T|):
+    # a charge must fit in the day.
+    max_slots: int = Field(ge=1)
+
+    # delta: spread of the draws around the middle C_bar of C,
+    # U_v ~ U[C_bar - delta * h, C_bar + delta * h], h = (C_max - C_min) / 2.
+    # delta = 0: every vehicle needs about C_bar; delta = 1: the whole of C.
     diversity: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def check_order(self) -> "ChargingConfig":
+        if self.min_slots > self.max_slots:
+            raise ValueError(
+                f"min_slots ({self.min_slots}) must be <= max_slots ({self.max_slots})"
+            )
+        return self
 
 
 class EnvironmentConfig(StrictModel):
@@ -232,7 +210,28 @@ class EnvironmentConfig(StrictModel):
     stations: StationsConfig
     day: DayConfig
     meetings: MeetingsConfig
-    demands: DemandsConfig
+    charging: ChargingConfig
+
+    @model_validator(mode="after")
+    def check_one_vehicle_per_employee(self) -> "EnvironmentConfig":
+        # The relation R between employees and vehicles is a bijection
+        # (deg(x) = 1 for every node), which implies |E| = |V|.
+        if self.employees.count != self.vehicles.count:
+            raise ValueError(
+                f"employees.count ({self.employees.count}) must equal "
+                f"vehicles.count ({self.vehicles.count}): one vehicle per employee"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_charging_fits_day(self) -> "EnvironmentConfig":
+        # C_max <= |T|: a charge must fit in the day.
+        if self.charging.max_slots > self.day.n_slots:
+            raise ValueError(
+                f"charging.max_slots ({self.charging.max_slots}) must be <= "
+                f"the number of slots |T| ({self.day.n_slots})"
+            )
+        return self
 
     @model_validator(mode="after")
     def check_meeting_durations(self) -> "EnvironmentConfig":
