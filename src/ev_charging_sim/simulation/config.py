@@ -12,6 +12,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    PlainSerializer,
     field_validator,
     model_validator,
 )
@@ -38,8 +39,13 @@ def _check_hhmm(value: object) -> object:
     return value
 
 
-# A time of day written "HH:MM" in the YAML file.
-HourMinute = Annotated[time, BeforeValidator(_check_hhmm)]
+# A time of day written "HH:MM" in the YAML file. It is exported in the same
+# "HH:MM" form (and not "HH:MM:SS"), so that an exported config reloads.
+HourMinute = Annotated[
+    time,
+    BeforeValidator(_check_hhmm),
+    PlainSerializer(lambda t: t.strftime("%H:%M"), return_type=str, when_used="json"),
+]
 
 
 def minutes(t: time) -> int:

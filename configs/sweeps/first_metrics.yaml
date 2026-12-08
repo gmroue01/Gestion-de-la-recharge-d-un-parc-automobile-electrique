@@ -1,0 +1,25 @@
+# First metrics: feasibility and node count of the model as a function of
+# the vehicle/station ratio, the meeting rate rho and the diversity delta.
+# One parameter varies at a time, the others keep their reference value.
+
+name: first_metrics
+
+base: ../default.yaml          # reference configuration, relative to this file
+overrides:                     # changes applied to the base for this experiment
+  employees.count: 12
+  vehicles.count: 12           # |V| fixed: only |B| varies in the ratio series
+  stations.count: 4            # reference ratio |V|/|B| = 3
+
+seeds:
+  count: 100                   # seeds 0..99, shared by all configurations
+
+sweeps:
+  ratio:
+    parameter: stations.count
+    values: [12, 6, 4, 3, 2, 1]                     # |V|/|B| = 1, 2, 3, 4, 6, 12
+  rho:
+    parameter: meetings.rate
+    values: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  delta:
+    parameter: charging.diversity
+    values: [0.0, 0.25, 0.5, 0.75, 1.0]

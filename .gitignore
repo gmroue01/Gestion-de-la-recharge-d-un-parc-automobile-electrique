@@ -19,6 +19,7 @@ htmlcov/
 # Generated simulation outputs
 agendas/
 results/
+instances/
 
 # Editors / OS
 .vscode/
